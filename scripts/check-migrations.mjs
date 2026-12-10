@@ -28,10 +28,6 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith(".sql")).sort()) {
   await db.exec(readFileSync(join(dir, file), "utf8"));
   console.log(`applied ${file}`);
 }
-await db.exec(`
-  grant select, insert, update, delete on all tables in schema public to authenticated;
-  grant select on all tables in schema public to anon;
-`);
 
 const OWNER = "00000000-0000-0000-0000-00000000000a";
 const GUEST = "00000000-0000-0000-0000-00000000000b";
@@ -79,6 +75,13 @@ await check("guest view from a link has wishes but no target or amounts", () =>
     assert.deepEqual(Object.keys(v.wishes[0]).sort(), ["id", "name", "note", "photo_path", "priority"]);
     const text = JSON.stringify(v);
     assert.ok(!text.includes("48000") && !text.includes("Squirrel"), "private data leaked");
+  }));
+
+await check("signed-out visitors can't read any table directly", () =>
+  as("anon", null, async () => {
+    for (const t of ["profiles", "registries", "wishes", "registry_members", "contributions"]) {
+      await assert.rejects(rows(`select * from public.${t}`), undefined, `anon could read ${t}`);
+    }
   }));
 
 await check("guest cannot read wishes, registries or other people's data directly", () =>
