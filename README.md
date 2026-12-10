@@ -35,10 +35,28 @@ npm run test:db   # database privacy checks
 
 ## Running the apps
 
+First time only, copy the settings files (the values in them are public):
+
 ```sh
-npm run mobile    # Expo dev server: scan the QR code with Expo Go
+cp apps/mobile/.env.example apps/mobile/.env
+cp apps/web/.env.example apps/web/.env.local
+```
+
+Then:
+
+```sh
+npm install
+npm run mobile    # Expo dev server: scan the QR code with the Expo Go app
 npm run web       # guest web page on http://localhost:3000
 ```
+
+### Database set-up
+
+Run each file in `supabase/migrations` once, in name order, in the Supabase SQL Editor.
+
+### Sign-in emails
+
+Sign-in uses a 6-digit code sent by email. In Supabase, open Authentication › Emails and make sure both the "Magic link" and "Confirm signup" templates include `{{ .Token }}`, so the email shows the code.
 
 ## Accounts needed before going live
 

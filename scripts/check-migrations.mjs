@@ -37,7 +37,8 @@ const OTHER = "00000000-0000-0000-0000-00000000000c";
 await db.exec(`
   insert into auth.users values ('${OWNER}'), ('${GUEST}'), ('${OTHER}');
   insert into public.profiles (id, full_name) values
-    ('${OWNER}', 'Maya Owner'), ('${GUEST}', 'Sam Real-Name'), ('${OTHER}', 'Other Person');
+    ('${OWNER}', 'Maya Owner'), ('${GUEST}', 'Sam Real-Name'), ('${OTHER}', 'Other Person')
+    on conflict (id) do update set full_name = excluded.full_name;
   insert into public.registries (id, owner_id, occasion, title, recipient_display_name, currency, slug)
     values ('10000000-0000-0000-0000-000000000001', '${OWNER}', 'birthday', 'Maya''s 30th', 'Maya', 'GBP', 'maya30');
   insert into public.wishes (id, registry_id, name, target_minor)
@@ -130,5 +131,29 @@ await check("another user can't read someone else's registry totals", () =>
   as("authenticated", OTHER, async () => {
     assert.equal((await rows("select * from public.owner_wish_totals('10000000-0000-0000-0000-000000000001')")).length, 0);
   }));
+
+await check("signing up creates a profile automatically", async () => {
+  await db.exec("insert into auth.users values ('00000000-0000-0000-0000-00000000000d')");
+  const r = await rows("select id from public.profiles where id = '00000000-0000-0000-0000-00000000000d'");
+  assert.equal(r.length, 1);
+});
+
+await check("a guest joins with a username and sees it in their list", () =>
+  as("authenticated", OTHER, async () => {
+    await rows("select public.join_registry('maya30', 'Party Panda')");
+    assert.equal((await rows("select public.my_alias('maya30') as a"))[0].a, "Party Panda");
+    const joined = await rows("select * from public.my_joined_registries()");
+    assert.equal(joined.length, 1);
+    assert.equal(joined[0].title, "Maya's 30th");
+  }));
+
+await check("usernames are unique per event, and owners can't join their own", async () => {
+  await as("authenticated", OTHER, () =>
+    assert.rejects(rows("select public.join_registry('maya30', 'Secret Squirrel')"), /taken/));
+  await as("authenticated", OWNER, () =>
+    assert.rejects(rows("select public.join_registry('maya30', 'Me Myself')"), /own registry/));
+  await as("anon", null, () =>
+    assert.rejects(rows("select public.join_registry('maya30', 'Nobody Here')")));
+});
 
 console.log(`\n${passed} privacy checks passed`);
