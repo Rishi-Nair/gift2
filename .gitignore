@@ -1,0 +1,12 @@
+node_modules/
+.env
+.env.*
+!.env.example
+.DS_Store
+*.log
+.expo/
+dist/
+.next/
+out/
+supabase/.temp/
+supabase/.branches/

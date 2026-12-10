@@ -1,0 +1,17 @@
+{
+  "name": "gift-registry-app",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "test": "npm run test --workspace @gift/shared",
+    "test:db": "node scripts/check-migrations.mjs",
+    "mobile": "npm run start --workspace @gift/mobile",
+    "web": "npm run dev --workspace @gift/web"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3"
+  }
+}
